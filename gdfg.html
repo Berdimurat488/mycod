@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Товары</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Figtree:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#f3f1f6;--surface:#fff;--ink:#1d1626;--muted:#6b6477;--line:#e2dde9;
+  --plum:#610c88;--plum-deep:#3f0659;--lilac:#e9c8ff;--star:#e0a100;--danger:#c0262d;
+  --r-card:22px;--r-img:14px;
+  --f-display:"Bricolage Grotesque","Segoe UI",Arial,sans-serif;
+  --f-body:"Figtree","Segoe UI",Arial,sans-serif;
+}
+*,*::before,*::after{box-sizing:border-box}
+body{margin:0;font-family:var(--f-body);color:var(--ink);background:var(--bg);line-height:1.55;-webkit-font-smoothing:antialiased}
+button{font:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--plum);outline-offset:2px}
+.page{max-width:1120px;margin:0 auto;padding:clamp(24px,5vw,56px) clamp(16px,4vw,32px) 72px}
+
+/* header */
+.head{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:clamp(24px,4vw,40px);padding-bottom:20px;border-bottom:2px solid var(--ink)}
+.head h1{margin:0;font-family:var(--f-display);font-weight:800;font-size:clamp(36px,7vw,68px);line-height:.95;letter-spacing:-.035em}
+.cart-btn{position:relative;display:flex;align-items:center;gap:10px;padding:12px 20px;border:0;border-radius:999px;background:var(--plum);color:#fff;font-family:var(--f-display);font-weight:700;font-size:17px;transition:background .2s}
+.cart-btn:hover{background:var(--plum-deep)}
+.cart-btn .badge{min-width:24px;height:24px;padding:0 7px;display:grid;place-items:center;border-radius:999px;background:var(--lilac);color:var(--plum-deep);font-size:14px}
+.cart-btn.bump .badge{animation:bump .3s}
+@keyframes bump{50%{transform:scale(1.35)}}
+
+/* grid */
+.products{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:24px}
+.product{display:flex;flex-direction:column;background:var(--surface);border:1px solid var(--line);border-radius:var(--r-card);padding:12px 12px 20px;transition:transform .25s,box-shadow .25s,border-color .25s}
+.product:hover{transform:translateY(-4px);border-color:var(--plum);box-shadow:0 18px 36px -18px rgba(97,12,136,.45)}
+.photo{position:relative;aspect-ratio:1/1;display:grid;place-items:center;padding:22px;background:#fff;border:1px solid var(--line);border-radius:var(--r-img)}
+.photo img{width:100%;height:100%;object-fit:contain;display:block;transition:transform .35s}
+.product:hover .photo img{transform:scale(1.06)}
+.num{position:absolute;top:10px;left:10px;min-width:28px;height:28px;padding:0 8px;display:grid;place-items:center;font-family:var(--f-display);font-weight:700;font-size:13px;color:var(--plum-deep);background:var(--lilac);border-radius:999px}
+.body{display:flex;flex-direction:column;flex:1;gap:8px;padding:16px 8px 0}
+.meta{display:flex;justify-content:space-between;gap:8px;font-size:13px;color:var(--muted)}
+.category{text-transform:capitalize}
+.rating{color:var(--ink);font-weight:600;white-space:nowrap}
+.rating::before{content:"★ ";color:var(--star)}
+.product h3{margin:0;font-family:var(--f-display);font-weight:700;font-size:19px;line-height:1.2;letter-spacing:-.01em;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.product p{margin:0;font-size:15px;color:var(--muted);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.buy{margin-top:auto;padding-top:14px;display:flex;align-items:center;justify-content:space-between;gap:10px}
+.price{font-family:var(--f-display);font-weight:800;font-size:30px;letter-spacing:-.02em;color:var(--plum)}
+.price small{font-size:.55em;vertical-align:.5em;margin-right:2px}
+.add{padding:10px 16px;border:2px solid var(--plum);border-radius:999px;background:transparent;color:var(--plum);font-weight:600;transition:background .2s,color .2s}
+.add:hover{background:var(--plum);color:#fff}
+.add.done{background:var(--plum);color:#fff}
+
+/* skeleton / error */
+.skeleton{height:460px;border-radius:var(--r-card);background:linear-gradient(100deg,#e9e5ef 30%,#f6f4f9 50%,#e9e5ef 70%);background-size:200% 100%;animation:shimmer 1.4s linear infinite}
+@keyframes shimmer{to{background-position:-200% 0}}
+.error{grid-column:1/-1;padding:24px;border-radius:var(--r-card);background:#fff;border:2px solid var(--plum);font-weight:500}
+
+/* cart drawer */
+.overlay{position:fixed;inset:0;background:rgba(29,22,38,.5);opacity:0;pointer-events:none;transition:opacity .25s;z-index:10}
+.overlay.open{opacity:1;pointer-events:auto}
+.drawer{position:fixed;top:0;right:0;bottom:0;width:min(440px,100%);display:flex;flex-direction:column;background:var(--surface);transform:translateX(100%);transition:transform .3s ease;z-index:11}
+.drawer.open{transform:none}
+.drawer-head{display:flex;justify-content:space-between;align-items:center;padding:20px 24px;border-bottom:1px solid var(--line)}
+.drawer-head h2{margin:0;font-family:var(--f-display);font-size:26px;letter-spacing:-.02em}
+.icon-btn{width:40px;height:40px;border:0;border-radius:50%;background:var(--bg);font-size:20px;line-height:1}
+.icon-btn:hover{background:var(--lilac)}
+.items{flex:1;overflow-y:auto;padding:8px 24px}
+.empty{margin:48px 0;text-align:center;color:var(--muted)}
+.row{display:grid;grid-template-columns:64px 1fr;gap:14px;padding:16px 0;border-bottom:1px solid var(--line)}
+.row img{width:64px;height:64px;object-fit:contain;border:1px solid var(--line);border-radius:10px;padding:6px;background:#fff}
+.row-title{font-weight:600;font-size:15px;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.row-ctrl{display:flex;align-items:center;justify-content:space-between;margin-top:10px}
+.qty{display:flex;align-items:center;border:1px solid var(--line);border-radius:999px}
+.qty button{width:34px;height:34px;border:0;background:none;font-size:20px;color:var(--plum);border-radius:50%}
+.qty button:hover{background:var(--lilac)}
+.qty span{min-width:28px;text-align:center;font-weight:600}
+.row-sum{font-family:var(--f-display);font-weight:700;font-size:18px}
+.remove{border:0;background:none;color:var(--danger);font-size:13px;padding:0;margin-top:6px;text-decoration:underline}
+.drawer-foot{padding:20px 24px 24px;border-top:1px solid var(--line)}
+.total{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:16px;font-family:var(--f-display)}
+.total b{font-size:30px;font-weight:800;color:var(--plum)}
+.primary{width:100%;padding:16px;border:0;border-radius:999px;background:var(--plum);color:#fff;font-family:var(--f-display);font-weight:700;font-size:18px;transition:background .2s}
+.primary:hover:not(:disabled){background:var(--plum-deep)}
+.primary:disabled{background:#c9c2d3;cursor:not-allowed}
+
+/* checkout dialog */
+dialog{width:min(520px,calc(100% - 24px));max-height:calc(100% - 24px);padding:0;border:0;border-radius:var(--r-card);color:var(--ink);font-family:var(--f-body)}
+dialog::backdrop{background:rgba(29,22,38,.6)}
+.dlg{padding:26px 26px 28px}
+.dlg h2{margin:0 0 18px;font-family:var(--f-display);font-size:28px;letter-spacing:-.02em}
+.field{margin-bottom:16px}
+.field>label,.field>legend{display:block;margin-bottom:6px;padding:0;font-weight:600;font-size:14px}
+fieldset.field{border:0;padding:0;margin:0 0 16px}
+input[type=text],input[type=tel],select{width:100%;padding:12px 14px;border:1.5px solid var(--line);border-radius:12px;font:inherit;background:#fff}
+input:focus,select:focus{border-color:var(--plum);outline:none;box-shadow:0 0 0 3px var(--lilac)}
+.invalid{border-color:var(--danger)!important}
+.hint{display:none;margin-top:4px;font-size:13px;color:var(--danger)}
+.invalid+.hint{display:block}
+.choices{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.choice{position:relative}
+.choice input{position:absolute;opacity:0;inset:0;cursor:pointer}
+.choice span{display:block;padding:12px 14px;border:1.5px solid var(--line);border-radius:12px;font-weight:500;text-align:center;transition:.2s}
+.choice small{display:block;color:var(--muted);font-weight:400;font-size:12px}
+.choice input:checked+span{border-color:var(--plum);background:var(--lilac);color:var(--plum-deep)}
+.choice input:focus-visible+span{outline:3px solid var(--plum);outline-offset:2px}
+.summary{margin:6px 0 18px;padding:14px 16px;border-radius:12px;background:var(--bg);font-size:15px}
+.summary div{display:flex;justify-content:space-between}
+.summary .sum-total{margin-top:6px;padding-top:6px;border-top:1px solid var(--line);font-family:var(--f-display);font-weight:800;font-size:20px;color:var(--plum)}
+.link{display:block;margin:12px auto 0;border:0;background:none;color:var(--muted);text-decoration:underline}
+.success{text-align:center;padding:20px 0 6px}
+.success .ok{width:64px;height:64px;margin:0 auto 14px;display:grid;place-items:center;border-radius:50%;background:var(--lilac);color:var(--plum);font-size:32px}
+[hidden]{display:none!important}
+
+@media(max-width:520px){.head h1{font-size:40px}.products{gap:16px}.choices{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<main class="page">
+  <header class="head">
+    <h1>Товары</h1>
+    <button class="cart-btn" id="openCart" aria-label="Открыть корзину">
+      Корзина <span class="badge" id="badge">0</span>
+    </button>
+  </header>
+  <section class="products" id="products" aria-live="polite">
+    <div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div>
+  </section>
+</main>
+
+<!-- Корзина -->
+<div class="overlay" id="overlay"></div>
+<aside class="drawer" id="drawer" aria-label="Корзина" aria-hidden="true">
+  <div class="drawer-head">
+    <h2>Корзина</h2>
+    <button class="icon-btn" id="closeCart" aria-label="Закрыть">×</button>
+  </div>
+  <div class="items" id="items"></div>
+  <div class="drawer-foot">
+    <div class="total"><span>Итого</span><b id="cartTotal">$0</b></div>
+    <button class="primary" id="orderBtn">Заказать</button>
+  </div>
+</aside>
+
+<!-- Оформление заказа -->
+<dialog id="checkout">
+  <form class="dlg" id="orderForm" novalidate>
+    <h2>Оформление заказа</h2>
+
+    <fieldset class="field">
+      <legend>Как получить заказ</legend>
+      <div class="choices">
+        <label class="choice"><input type="radio" name="delivery" value="courier" checked><span>Курьер<small>+ $5</small></span></label>
+        <label class="choice"><input type="radio" name="delivery" value="pickup"><span>Пункт выдачи<small>бесплатно</small></span></label>
+      </div>
+    </fieldset>
+
+    <div class="field" id="addrBox">
+      <label for="address">Адрес доставки</label>
+      <input type="text" id="address" autocomplete="street-address" placeholder="Город, улица, дом, квартира">
+      <div class="hint">Укажите адрес доставки</div>
+    </div>
+
+    <div class="field" id="pickupBox" hidden>
+      <label for="point">Пункт выдачи</label>
+      <select id="point">
+        <option>ул. Навои, 12 — ежедневно 9:00–21:00</option>
+        <option>пр. Амира Темура, 45 — ежедневно 10:00–20:00</option>
+        <option>ул. Мирзо Улугбека, 8 — пн–сб 9:00–19:00</option>
+      </select>
+    </div>
+
+    <div class="field">
+      <label for="phone">Номер телефона</label>
+      <input type="tel" id="phone" autocomplete="tel" placeholder="+998 90 123 45 67">
+      <div class="hint">Укажите номер телефона (не меньше 9 цифр)</div>
+    </div>
+
+    <fieldset class="field">
+      <legend>Оплата</legend>
+      <div class="choices">
+        <label class="choice"><input type="radio" name="pay" value="cash" checked><span>Наличными<small>при получении</small></span></label>
+        <label class="choice"><input type="radio" name="pay" value="card"><span>Картой<small>при получении</small></span></label>
+      </div>
+    </fieldset>
+
+    <div class="summary">
+      <div><span>Товары</span><span id="sumItems"></span></div>
+      <div><span>Доставка</span><span id="sumDelivery"></span></div>
+      <div class="sum-total"><span>К оплате</span><span id="sumTotal"></span></div>
+    </div>
+
+    <button class="primary" type="submit">Подтвердить заказ</button>
+    <button class="link" type="button" id="cancelOrder">Вернуться в корзину</button>
+  </form>
+
+  <div class="dlg success" id="success" hidden>
+    <div class="ok">✓</div>
+    <h2>Заказ оформлен</h2>
+    <p id="successText"></p>
+    <button class="primary" type="button" id="doneBtn">Продолжить покупки</button>
+  </div>
+</dialog>
+
+<script>
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const money = n => "$" + (Math.round(n * 100) / 100).toFixed(2).replace(/\.00$/, "");
+const COURIER_FEE = 5;
+
+const productsEl = $("#products");
+let catalog = {};
+let cart = {};
+try { cart = JSON.parse(localStorage.getItem("cart")) || {}; } catch (e) {}
+
+const save = () => { try { localStorage.setItem("cart", JSON.stringify(cart)); } catch (e) {} };
+const cartSum = () => Object.values(cart).reduce((s, i) => s + i.price * i.qty, 0);
+const cartCount = () => Object.values(cart).reduce((s, i) => s + i.qty, 0);
+
+/* ---------- каталог ---------- */
+fetch("https://fakestoreapi.com/products?limit=20")
+  .then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
+  .then(data => {
+    data.forEach(i => catalog[i.id] = i);
+    productsEl.innerHTML = data.map(item => `
+      <article class="product">
+        <div class="photo">
+          <span class="num">${item.id}</span>
+          <img src="${esc(item.image)}" alt="${esc(item.title)}" loading="lazy">
+        </div>
+        <div class="body">
+          <div class="meta">
+            <span class="category">${esc(item.category)}</span>
+            <span class="rating">${item.rating ? item.rating.rate : ""}</span>
+          </div>
+          <h3>${esc(item.title)}</h3>
+          <p>${esc(item.description)}</p>
+          <div class="buy">
+            <div class="price"><small>$</small>${item.price}</div>
+            <button class="add" data-add="${item.id}">В корзину</button>
+          </div>
+        </div>
+      </article>`).join("");
+  })
+  .catch(() => {
+    productsEl.innerHTML = `<div class="error">Не удалось загрузить товары. Проверьте интернет и перезагрузите страницу.</div>`;
+  });
+
+productsEl.addEventListener("click", e => {
+  const btn = e.target.closest("[data-add]");
+  if (!btn) return;
+  const id = btn.dataset.add, item = catalog[id];
+  if (!item) return;
+  if (cart[id]) cart[id].qty++;
+  else cart[id] = { id, title: item.title, price: item.price, image: item.image, qty: 1 };
+  save(); renderCart();
+  btn.classList.add("done"); btn.textContent = "Добавлено ✓";
+  setTimeout(() => { btn.classList.remove("done"); btn.textContent = "В корзину"; }, 1200);
+  const cb = $("#openCart"); cb.classList.remove("bump"); void cb.offsetWidth; cb.classList.add("bump");
+});
+
+/* ---------- корзина ---------- */
+function renderCart() {
+  const list = Object.values(cart);
+  $("#badge").textContent = cartCount();
+  $("#cartTotal").textContent = money(cartSum());
+  $("#orderBtn").disabled = !list.length;
+  $("#items").innerHTML = list.length ? list.map(i => `
+    <div class="row">
+      <img src="${esc(i.image)}" alt="">
+      <div>
+        <div class="row-title">${esc(i.title)}</div>
+        <div class="row-ctrl">
+          <div class="qty">
+            <button data-dec="${i.id}" aria-label="Убрать одну штуку">−</button>
+            <span>${i.qty}</span>
+            <button data-inc="${i.id}" aria-label="Добавить ещё одну">+</button>
+          </div>
+          <div class="row-sum">${money(i.price * i.qty)}</div>
+        </div>
+        <button class="remove" data-del="${i.id}">Удалить из корзины</button>
+      </div>
+    </div>`).join("") : `<p class="empty">В корзине пока пусто.<br>Добавьте товары из каталога.</p>`;
+}
+
+$("#items").addEventListener("click", e => {
+  const t = e.target.closest("button"); if (!t) return;
+  const d = t.dataset;
+  if (d.inc) cart[d.inc].qty++;
+  else if (d.dec) { if (--cart[d.dec].qty <= 0) delete cart[d.dec]; }
+  else if (d.del) delete cart[d.del];
+  else return;
+  save(); renderCart();
+});
+
+const drawer = $("#drawer"), overlay = $("#overlay");
+function toggleCart(open) {
+  drawer.classList.toggle("open", open);
+  overlay.classList.toggle("open", open);
+  drawer.setAttribute("aria-hidden", !open);
+  if (open) $("#closeCart").focus(); else $("#openCart").focus();
+}
+$("#openCart").onclick = () => toggleCart(true);
+$("#closeCart").onclick = overlay.onclick = () => toggleCart(false);
+document.addEventListener("keydown", e => { if (e.key === "Escape" && drawer.classList.contains("open") && !$("#checkout").open) toggleCart(false); });
+
+/* ---------- оформление ---------- */
+const dlg = $("#checkout"), form = $("#orderForm");
+const delivery = () => form.delivery.value;
+
+function updateForm() {
+  const courier = delivery() === "courier";
+  $("#addrBox").hidden = !courier;
+  $("#pickupBox").hidden = courier;
+  const fee = courier ? COURIER_FEE : 0;
+  $("#sumItems").textContent = money(cartSum());
+  $("#sumDelivery").textContent = fee ? money(fee) : "бесплатно";
+  $("#sumTotal").textContent = money(cartSum() + fee);
+}
+form.addEventListener("change", updateForm);
+
+$("#orderBtn").onclick = () => {
+  if (!cartCount()) return;
+  form.hidden = false; $("#success").hidden = true;
+  updateForm(); dlg.showModal();
+};
+$("#cancelOrder").onclick = () => dlg.close();
+
+form.addEventListener("submit", e => {
+  e.preventDefault();
+  const courier = delivery() === "courier";
+  const addr = $("#address"), phone = $("#phone");
+  const addrBad = courier && addr.value.trim().length < 5;
+  const phoneBad = phone.value.replace(/\D/g, "").length < 9;
+  addr.classList.toggle("invalid", addrBad);
+  phone.classList.toggle("invalid", phoneBad);
+  if (addrBad) return addr.focus();
+  if (phoneBad) return phone.focus();
+
+  const fee = courier ? COURIER_FEE : 0;
+  const total = money(cartSum() + fee);
+  const where = courier ? "Курьер приедет по адресу: " + addr.value.trim() : "Заберите заказ: " + $("#point").value;
+  const pay = form.pay.value === "cash" ? "наличными" : "картой";
+  $("#successText").textContent = `${where}. Оплата ${pay} при получении, сумма ${total}. Мы позвоним на ${phone.value.trim()}, чтобы подтвердить заказ.`;
+
+  cart = {}; save(); renderCart();
+  form.hidden = true; $("#success").hidden = false;
+});
+
+$("#doneBtn").onclick = () => { dlg.close(); toggleCart(false); form.reset(); };
+["address", "phone"].forEach(id => $("#" + id).addEventListener("input", e => e.target.classList.remove("invalid")));
+
+renderCart();
+</script>
+</body>
+</html>
